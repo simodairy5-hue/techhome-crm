@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TECH HOME — Analyse des ventes</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#F4F4F0;--bg2:#FFFFFF;--bg3:#F8F8F5;--bg4:#EEEDE8;
+  --border:#E4E3DC;--border2:#D5D4CC;
+  --text:#18181A;--text2:#666660;--text3:#A0A09A;
+  --accent:#16A34A;--accent2:#15803D;--accent-light:#DCFCE7;
+  --red:#DC2626;--red-light:#FEE2E2;
+  --amber:#D97706;--amber-light:#FEF3C7;
+  --blue:#2563EB;--blue-light:#DBEAFE;
+  --purple:#7C3AED;--purple-light:#EDE9FE;
+  --r:10px;--rs:7px;
+  --sh:0 1px 3px rgba(0,0,0,.07),0 1px 2px rgba(0,0,0,.05);
+  --sh2:0 4px 16px rgba(0,0,0,.08);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;}
+
+.sb{width:230px;min-height:100vh;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;z-index:100;box-shadow:var(--sh);}
+.logo{padding:22px 20px 18px;border-bottom:1px solid var(--border);}
+.logo-n{font-family:'Syne',sans-serif;font-size:18px;font-weight:800;letter-spacing:-.5px;}
+.logo-s{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:1.5px;margin-top:2px;}
+.nav{padding:12px;flex:1;}
+.ns{font-size:9px;text-transform:uppercase;letter-spacing:1.5px;color:var(--text3);padding:0 8px;margin:14px 0 5px;font-weight:600;}
+.ni{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:var(--rs);cursor:pointer;color:var(--text2);font-size:13px;font-weight:500;transition:all .15s;margin-bottom:2px;}
+.ni i{width:15px;text-align:center;font-size:12px;}
+.ni:hover{background:var(--bg3);color:var(--text);}
+.ni.active{background:var(--accent);color:#fff;}
+.ni.active i{color:#fff;}
+.sb-bot{padding:14px 12px;border-top:1px solid var(--border);}
+.imp-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px;background:var(--accent);color:#fff;border:none;border-radius:var(--rs);cursor:pointer;font-size:13px;font-weight:600;font-family:'DM Sans',sans-serif;transition:all .15s;box-shadow:var(--sh);}
+.imp-btn:hover{background:var(--accent2);}
+.data-info{margin-top:10px;background:var(--accent-light);border-radius:var(--rs);padding:10px 12px;border:1px solid #BBF7D0;display:none;}
+.di-l{font-size:9px;color:var(--accent2);text-transform:uppercase;letter-spacing:1px;font-weight:600;}
+.di-v{font-family:'Syne',sans-serif;font-size:20px;font-weight:700;color:var(--accent);margin-top:2px;}
+.di-s{font-size:10px;color:var(--accent2);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+.main{margin-left:230px;flex:1;min-height:100vh;display:flex;flex-direction:column;}
+.topbar{background:var(--bg2);border-bottom:1px solid var(--border);padding:14px 28px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;box-shadow:var(--sh);}
+.pt{font-family:'Syne',sans-serif;font-size:17px;font-weight:700;}
+.tb-r{display:flex;align-items:center;gap:8px;}
+.content{padding:24px 28px;flex:1;}
+.page{display:none;}.page.active{display:block;}
+
+/* IMPORT SCREEN */
+.imp-screen{display:flex;align-items:center;justify-content:center;min-height:65vh;}
+.drop-zone{border:2px dashed var(--border2);border-radius:16px;padding:60px 80px;cursor:pointer;transition:all .2s;text-align:center;position:relative;background:var(--bg2);}
+.drop-zone:hover,.drop-zone.drag{border-color:var(--accent);background:var(--accent-light);}
+.drop-input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.drop-ico{font-size:44px;color:var(--border2);margin-bottom:14px;}
+.drop-zone:hover .drop-ico,.drop-zone.drag .drop-ico{color:var(--accent);}
+.drop-t{font-family:'Syne',sans-serif;font-size:20px;font-weight:700;margin-bottom:8px;}
+.drop-s{font-size:13px;color:var(--text2);line-height:1.6;}
+.drop-note{display:inline-flex;align-items:center;gap:6px;margin-top:16px;padding:6px 14px;background:var(--bg3);border-radius:99px;font-size:11px;color:var(--text3);border:1px solid var(--border);}
+
+/* KPI */
+.kg{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin-bottom:20px;}
+.kc{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:18px 20px;box-shadow:var(--sh);}
+.kl{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:6px;font-weight:600;}
+.kv{font-family:'Syne',sans-serif;font-size:24px;font-weight:700;}
+.kv.pos{color:var(--accent)}.kv.neg{color:var(--red)}.kv.warn{color:var(--amber)}
+.ks{font-size:11px;color:var(--text3);margin-top:3px;}
+.kc-t{border-top:3px solid var(--border);}
+.kc-t.g{border-top-color:var(--accent)}.kc-t.b{border-top-color:var(--blue)}.kc-t.r{border-top-color:var(--red)}.kc-t.a{border-top-color:var(--amber)}.kc-t.p{border-top-color:var(--purple)}
+
+/* CARD */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:20px;margin-bottom:16px;box-shadow:var(--sh);}
+.ch{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:8px;color:var(--text);}
+.ch i{color:var(--text3);font-size:12px;}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+.chart-wrap{position:relative;height:220px;}
+
+/* TABLE */
+.tw{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+th{font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--text3);padding:10px 12px;text-align:left;font-weight:600;white-space:nowrap;background:var(--bg3);border-bottom:1px solid var(--border);}
+td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle;}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:var(--bg3);}
+.empty-r{text-align:center;padding:3rem;color:var(--text3);font-size:13px;}
+
+/* BADGES */
+.bdg{display:inline-flex;align-items:center;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:500;white-space:nowrap;}
+.bG{background:var(--accent-light);color:var(--accent2);}
+.bR{background:var(--red-light);color:var(--red);}
+.bA{background:var(--amber-light);color:var(--amber);}
+.bB{background:var(--blue-light);color:var(--blue);}
+.bX{background:var(--bg4);color:var(--text2);}
+
+/* BAR */
+.bar-row{display:flex;align-items:center;gap:10px;margin-bottom:9px;}
+.b-lbl{font-size:12px;color:var(--text2);width:120px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.b-track{flex:1;background:var(--bg3);border-radius:4px;height:7px;overflow:hidden;border:1px solid var(--border);}
+.b-fill{height:100%;border-radius:4px;}
+.b-val{font-size:11px;color:var(--text3);min-width:80px;text-align:right;font-weight:500;}
+
+/* BTN */
+.btn{display:inline-flex;align-items:center;gap:7px;padding:8px 16px;border-radius:var(--rs);cursor:pointer;font-size:13px;font-weight:500;font-family:'DM Sans',sans-serif;border:none;transition:all .15s;}
+.btn-p{background:var(--accent);color:#fff;box-shadow:var(--sh);}.btn-p:hover{background:var(--accent2);}
+.btn-g{background:var(--bg2);color:var(--text2);border:1px solid var(--border);box-shadow:var(--sh);}.btn-g:hover{background:var(--bg3);color:var(--text);}
+
+/* FORM */
+.fg{display:flex;flex-direction:column;gap:5px;}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.fg label{font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--text3);font-weight:600;}
+.fg input,.fg select{background:var(--bg3);border:1px solid var(--border);border-radius:var(--rs);color:var(--text);padding:9px 12px;font-size:13px;font-family:'DM Sans',sans-serif;outline:none;width:100%;transition:border-color .15s;}
+.fg input:focus,.fg select:focus{border-color:var(--accent);background:var(--bg2);}
+
+/* MISC */
+.sh{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.sht{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;}
+.fbar{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;}
+.fbar select,.fbar input{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rs);color:var(--text);padding:7px 10px;font-size:12px;font-family:'DM Sans',sans-serif;outline:none;box-shadow:var(--sh);}
+.fbar input{flex:1;min-width:140px;}
+.fbar select:focus,.fbar input:focus{border-color:var(--accent);}
+.zone-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:99px;font-size:10px;font-weight:600;}
+.z20{background:#DCFCE7;color:#15803D;}
+.z35{background:#DBEAFE;color:#1D4ED8;}
+.z40{background:#FEF3C7;color:#B45309;}
+.z45{background:#FEE2E2;color:#B91C1C;}
+</style>
+</head>
+<body>
+
+<div class="sb">
+  <div class="logo">
+    <div class="logo-n">TECH HOME</div>
+    <div class="logo-s">Analyse des ventes</div>
+  </div>
+  <div class="nav">
+    <div class="ns">Analyse</div>
+    <div class="ni active" onclick="go('db')"><i class="fa-solid fa-chart-pie"></i> Dashboard</div>
+    <div class="ni" onclick="go('produits')"><i class="fa-solid fa-box"></i> Par produit</div>
+    <div class="ni" onclick="go('retours')"><i class="fa-solid fa-rotate-left"></i> Retours</div>
+    <div class="ni" onclick="go('villes')"><i class="fa-solid fa-location-dot"></i> Par ville</div>
+    <div class="ni" onclick="go('livraison')"><i class="fa-solid fa-truck"></i> Livraison</div>
+    <div class="ns">Données</div>
+    <div class="ni" onclick="go('commandes')"><i class="fa-solid fa-list"></i> Commandes</div>
+    <div class="ns">Paramètres</div>
+    <div class="ni" onclick="go('params')"><i class="fa-solid fa-gear"></i> Paramètres</div>
+  </div>
+  <div class="sb-bot">
+    <label class="imp-btn"><i class="fa-solid fa-file-arrow-up"></i> Importer Excel<input type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleFile(this)"></label>
+    <div class="data-info" id="data-info">
+      <div class="di-l">Commandes chargées</div>
+      <div class="di-v" id="di-val">0</div>
+      <div class="di-s" id="di-sub">—</div>
+    </div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="topbar">
+    <div class="pt" id="page-title">Dashboard</div>
+    <div class="tb-r">
+      <button class="btn btn-g" onclick="xCSV()"><i class="fa-solid fa-download"></i> Export CSV</button>
+    </div>
+  </div>
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div id="p-db" class="page active">
+      <div id="imp-hint" class="imp-screen">
+        <div class="drop-zone" id="dz">
+          <input type="file" accept=".xlsx,.xls,.csv" class="drop-input" onchange="handleFile(this)">
+          <div class="drop-ico"><i class="fa-solid fa-file-excel"></i></div>
+          <div class="drop-t">Importe ton export Cathedis</div>
+          <div class="drop-s">Glisse ton fichier Excel ici<br>ou clique pour le sélectionner</div>
+          <div class="drop-note"><i class="fa-solid fa-lock"></i> Données traitées localement — rien n'est envoyé</div>
+        </div>
+      </div>
+      <div id="db-content" style="display:none">
+        <div class="kg" id="kg"></div>
+        <div class="g2">
+          <div class="card"><div class="ch"><i class="fa-solid fa-chart-bar"></i> CA par produit (livré)</div><div class="chart-wrap"><canvas id="ch-ca"></canvas></div></div>
+          <div class="card"><div class="ch"><i class="fa-solid fa-circle-half-stroke"></i> Statuts des commandes</div><div class="chart-wrap"><canvas id="ch-stat"></canvas></div></div>
+        </div>
+        <div class="card"><div class="ch"><i class="fa-solid fa-chart-line"></i> Évolution du CA dans le temps</div><div class="chart-wrap" style="height:180px"><canvas id="ch-time"></canvas></div></div>
+      </div>
+    </div>
+
+    <!-- PAR PRODUIT -->
+    <div id="p-produits" class="page">
+      <div id="prod-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;"></div>
+    </div>
+
+    <!-- RETOURS -->
+    <div id="p-retours" class="page">
+      <div class="kg" id="ret-kg"></div>
+      <div class="g2">
+        <div class="card"><div class="ch"><i class="fa-solid fa-chart-bar"></i> Retours par produit</div><div id="ret-prod"></div></div>
+        <div class="card"><div class="ch"><i class="fa-solid fa-list"></i> Raisons des retours</div><div id="ret-raisons"></div></div>
+      </div>
+    </div>
+
+    <!-- PAR VILLE -->
+    <div id="p-villes" class="page">
+      <div class="g2">
+        <div class="card"><div class="ch"><i class="fa-solid fa-location-dot"></i> Top 10 villes — ventes</div><div id="v-ventes"></div></div>
+        <div class="card"><div class="ch"><i class="fa-solid fa-triangle-exclamation"></i> Top 10 villes — retours</div><div id="v-retours"></div></div>
+      </div>
+    </div>
+
+    <!-- LIVRAISON -->
+    <div id="p-livraison" class="page">
+      <div class="kg" id="liv-kg"></div>
+      <div class="g2">
+        <div class="card">
+          <div class="ch"><i class="fa-solid fa-truck"></i> Répartition par zone</div>
+          <div id="liv-zones"></div>
+          <div style="margin-top:16px;padding:12px;background:var(--bg3);border-radius:var(--rs);font-size:11px;color:var(--text3);border:1px solid var(--border);">
+            <strong style="color:var(--text2)">Tarifs Cathedis — Pack Silver</strong><br>
+            <span class="zone-pill z20" style="margin:4px 4px 0 0">Fès (ramassage) — 20 MAD</span>
+            <span class="zone-pill z35" style="margin:4px 4px 0 0">Grandes villes — 35 MAD</span>
+            <span class="zone-pill z40" style="margin:4px 4px 0 0">Régions Nord — 40 MAD</span>
+            <span class="zone-pill z45" style="margin:4px 4px 0 0">Régions Sud — 45 MAD</span>
+          </div>
+        </div>
+        <div class="card"><div class="ch"><i class="fa-solid fa-chart-pie"></i> Frais par produit</div><div id="liv-prod"></div></div>
+      </div>
+    </div>
+
+    <!-- COMMANDES -->
+    <div id="p-commandes" class="page">
+      <div class="sh">
+        <div class="sht">Toutes les commandes <span id="cc" style="font-size:13px;font-weight:400;color:var(--text3)"></span></div>
+      </div>
+      <div class="fbar">
+        <select id="fs" onchange="rCL()"><option value="">Tous statuts</option><option>Livré</option><option>Retourné</option><option>En attente</option><option>En transit</option></select>
+        <select id="fp" onchange="rCL()"><option value="">Tous produits</option></select>
+        <select id="fz" onchange="rCL()"><option value="">Toutes zones</option><option value="20">Fès — 20 MAD</option><option value="35">Grandes villes — 35 MAD</option><option value="40">Régions Nord — 40 MAD</option><option value="45">Régions Sud — 45 MAD</option></select>
+        <input id="fq" placeholder="Rechercher nom / N° / ville..." oninput="rCL()">
+      </div>
+      <div class="card" style="padding:0;overflow:hidden;">
+        <div class="tw"><table>
+          <thead><tr><th>N° CMD</th><th>Date</th><th>Client</th><th>Ville</th><th>Zone / Frais</th><th>Produit</th><th>Montant</th><th>Statut</th><th>Paiement</th></tr></thead>
+          <tbody id="cltb"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- PARAMS -->
+    <div id="p-params" class="page">
+      <div class="card">
+        <div class="ch"><i class="fa-solid fa-bullhorn"></i> Dépenses pub Meta — par produit (MAD/mois)</div>
+        <div id="pub-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-bottom:16px;"></div>
+        <div style="padding:12px;background:var(--bg3);border-radius:var(--rs);font-size:12px;color:var(--text2);border:1px solid var(--border);">
+          Ces montants sont déduits du bénéfice net de chaque produit dans le dashboard.
+        </div>
+      </div>
+      <div class="card">
+        <div class="ch"><i class="fa-solid fa-box"></i> Prix d'achat produits (MAD)</div>
+        <div id="pa-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;"></div>
+      </div>
+      <div class="card">
+        <div class="ch"><i class="fa-solid fa-truck"></i> Tarifs livraison Cathedis</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;">
+          <div class="fg"><label>Fès — ville ramassage (MAD)</label><input type="number" id="z20" value="20" onchange="saveParams()"></div>
+          <div class="fg"><label>Grandes villes (MAD)</label><input type="number" id="z35" value="35" onchange="saveParams()"></div>
+          <div class="fg"><label>Régions Nord (MAD)</label><input type="number" id="z40" value="40" onchange="saveParams()"></div>
+          <div class="fg"><label>Régions Sud (MAD)</label><input type="number" id="z45" value="45" onchange="saveParams()"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ─── ZONES DE LIVRAISON ───────────────────────────────────────────
+const ZONES = {
+  20: ['fes','fès','fez','fès-meknès'],
+  35: [
+    'casablanca','casa','rabat','marrakech','agadir','tanger','oujda','kenitra','kénitra',
+    'sale','salé','temara','témara','mohammadia','mohammedia','meknes','meknès','settat',
+    'beni mellal','béni mellal','el jadida','eljadida','safi','tetouan','tétouan','khouribga',
+    'laayoune','laâyoune','bouskoura','ain sebaa','ain harrouda','tit mellil','berrechid',
+    'had soualem','soualem','sala al jadida','sala','errahma','oulfa','sidi maarouf',
+    'hay mohammadi','ain chok','lissasfa','sbata','derb omar','sidi bernoussi','ain borja',
+    'ain diab','maarif','bourgogne','california','ain sebaâ','hay fath','hay nahda',
+    'temara','harhoura','ain el aouda','belvédère','bournazil','skhirat','nouaceur',
+    'mediouna','lahraouiyine','zenata','driouch','nador','tetouan','kenitra',
+    'ksar l\'kbir','ksar el kebir','larache','asfi','essaouira','el attaouia','elattaouia',
+    'ben ahmed','berrechid region','beni mellal region','azilal','khemisset','salé'
+  ],
+  40: [
+    'nador','al hoceima','hoceima','chefchaouen','taza','taounate','oued laou',
+    'fnideq','mdiq','m\'diq','martil','cabo negro','capo nigro','cap negro',
+    'bni bouayach','bni mellal','bni hadifa','ksar el kebir','larache','ksar l\'kbir',
+    'sidi kacem','sidi slimane','sidi yahia','guercif','berkane','taourirt',
+    'jerada','ain beni mathar','ouazzane','souk larbaa','souk el arbaa','souk sebt',
+    'had kourt','sidi bennour','tifelt','khemis sahel','oulad youssef','oulad salah',
+    'oued zem','khenifra','azrou','ifrane','ain aouda','ain el aouda','khénifra',
+    'immouzer','azilal','beni mellal','fquih ben salah','afourer','souk sebt ouled nemma',
+    'ghafsai','missour','boulemane','driouch','nador','al hoceima region','taounate region'
+  ],
+  45: [
+    'laayoune','laâyoune','dakhla','guelmim','guelmin','tiznit','taroudant','taroudante',
+    'ouarzazate','errachidia','zagora','midelt','tinghir','skoura','tazenakht','tata',
+    'assa','tan tan','smara','boujdour','sidi ifni','tafraout','tafraout','inezgane',
+    'ait melloul','biougra','chtouka','oulad teima','oulad taima','massa','aourir',
+    'drarga','agadir region','tiznit region','taroudant region','kelaat m\'gouna',
+    'kalaat m\'gouna','ouarzazat region','errachidia region','zagora region',
+    'erfoud','rissani','merzouga','figuig','bouarfa','ain chaïb','boulmane dades',
+    'dades','skoura','el kelaa','kelaa des sraghna','youssoufia','chemaia','echemmaia',
+    'chichaoua','tamansourt','ait ourir','tahanaout','aït ourir','demnate','azilal',
+    'beni mellal sud','afourar','afourer','mrirt','khenifra sud','imilchil',
+    'tinghir region','ouarzazate region','dakhla region','laayoune region','guelmim region',
+    'laâyoune-sakia el hamra','guelmim-oued noun','draa-tafilalet','souss-massa',
+    'targuist','moulay bousselham'
+  ]
+};
+
+function getZone(ville){
+  if(!ville||ville==='—') return 35;
+  const v = ville.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+  for(const [z,cities] of Object.entries(ZONES)){
+    for(const c of cities){
+      const cn = c.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+      if(v.includes(cn)||cn.includes(v)) return parseInt(z);
+    }
+  }
+  return 35; // default
+}
+
+// ─── PRODUITS ───────────────────────────────────────────────────
+const PC = {
+  'PRJ400':{nom:'Projecteur PRJ400',cat:'Projecteur',pv:500,pa:410,pub:0,color:'#16A34A'},
+  'PRJ600':{nom:'Projecteur PRJ600',cat:'Projecteur',pv:780,pa:600,pub:0,color:'#15803D'},
+  'ASP20R':{nom:'Aspirateur ASP20R',cat:'Aspirateur',pv:500,pa:380,pub:0,color:'#2563EB'},
+  'ASP25R':{nom:'Aspirateur ASP25R',cat:'Aspirateur',pv:550,pa:400,pub:0,color:'#7C3AED'},
+  'BBCHG14':{nom:'Barbecue BBCHG14',cat:'Barbecue',pv:240,pa:170,pub:0,color:'#D97706'},
+  'BBCR14':{nom:'Barbecue BBCR14',cat:'Barbecue',pv:160,pa:100,pub:0,color:'#EA580C'},
+  'BBB806':{nom:'Barbecue BBB806',cat:'Barbecue',pv:230,pa:210,pub:0,color:'#DC2626'},
+  'BBC4125':{nom:'Barbecue BBC4125',cat:'Barbecue',pv:190,pa:125,pub:0,color:'#0891B2'},
+};
+const PK = Object.keys(PC);
+
+let PARAMS = {z20:20,z35:35,z40:40,z45:45};
+function saveParams(){
+  PARAMS.z20 = parseFloat(document.getElementById('z20').value)||20;
+  PARAMS.z35 = parseFloat(document.getElementById('z35').value)||35;
+  PARAMS.z40 = parseFloat(document.getElementById('z40').value)||40;
+  PARAMS.z45 = parseFloat(document.getElementById('z45').value)||45;
+  if(DATA.length) renderAll();
+}
+function getFrais(zone){ return PARAMS['z'+zone]||35; }
+
+function normProd(s){
+  if(!s) return 'AUTRE';
+  const u = s.toUpperCase().replace(/[^A-Z0-9]/g,' ').replace(/\s+/g,' ').trim();
+  if(u.includes('PRJ600')||u.includes('PRJ 600')) return 'PRJ600';
+  if(u.includes('PRJ400')||u.includes('PRJ 400')||u.includes('PRJV400')) return 'PRJ400';
+  if(u.includes('ASP25')||u.includes('ASP 25')) return 'ASP25R';
+  if(u.includes('ASP20')||u.includes('ASP 20')||u.includes('ASP1200')) return 'ASP20R';
+  if(u.includes('BBCHG')||u.includes('BBGHG')) return 'BBCHG14';
+  if(u.includes('BBCR')||u.includes('BBCA')||u.includes('BBCHR')) return 'BBCR14';
+  if(u.includes('BBC806')||u.includes('BBB806')||u.includes('BBC 806')) return 'BBB806';
+  if(u.includes('BBC4125')||u.includes('BBC 4125')) return 'BBC4125';
+  if(u.includes('PROJECTEUR')||u.includes('PRJ')) return 'PRJ400';
+  if(u.includes('ASPIRATEUR')||u.includes('ASP')) return 'ASP20R';
+  if(u.includes('BARBECUE')||u.includes('BBC')||u.includes('BBQ')) return 'BBCHG14';
+  return 'AUTRE';
+}
+
+function normStat(s){
+  if(!s) return 'En attente';
+  const u = s.toLowerCase();
+  if(u==='livré'||u.startsWith('livré')) return 'Livré';
+  if(u.includes('annulé')||u.includes('retour')||u.includes('injoignable')||u.includes('erroné')||u.includes('double')||u.includes('aucune')||u.includes('différent')||u.includes('conforme')||u.includes('taille')||u.includes('couleur')||u.includes('ouverture')||u.includes('récupéré')) return 'Retourné';
+  if(u.includes('distribution')||u.includes('collecté')||u.includes('affectée')) return 'En transit';
+  return 'En attente';
+}
+
+let DATA = [];
+let charts = {};
+const PAGES = ['db','produits','retours','villes','livraison','commandes','params'];
+const TITLES = {db:'Dashboard',produits:'Par produit',retours:'Retours',villes:'Par ville',livraison:'Livraison',commandes:'Commandes',params:'Paramètres'};
+
+function handleFile(input){
+  const file=input.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const wb=XLSX.read(e.target.result,{type:'array',cellDates:true});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const raw=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+      if(raw.length<2){alert('Fichier vide');return;}
+      let hIdx=0;
+      for(let i=0;i<Math.min(5,raw.length);i++){
+        const r=raw[i];
+        if(String(r[0]).toLowerCase().includes('id')||String(r[1]).toLowerCase().includes('cmd')){hIdx=i;break;}
+      }
+      DATA=[];
+      for(let i=hIdx+1;i<raw.length;i++){
+        const r=raw[i];
+        if(!r[0]&&!r[1]) continue;
+        const montant=parseFloat(r[10])||0;
+        const stat=normStat(String(r[6]||''));
+        const prod=normProd(String(r[27]||''));
+        const ville=String(r[12]||'—');
+        const zone=getZone(ville);
+        let dateStr='—';
+        const dr=r[2];
+        if(dr instanceof Date) dateStr=dr.toLocaleDateString('fr-MA');
+        else if(typeof dr==='string'&&dr.includes('/')) dateStr=dr.slice(0,10);
+        else if(typeof dr==='number'){const d=XLSX.SSF.parse_date_code(dr);if(d)dateStr=`${String(d.d).padStart(2,'0')}/${String(d.m).padStart(2,'0')}/${d.y}`;}
+        DATA.push({
+          id:String(r[0]||''),cmd:String(r[1]||'—'),date:dateStr,
+          dateRaw:typeof r[2]==='number'?r[2]:0,stat,statRaw:String(r[6]||''),
+          pay:String(r[7]||''),addr:String(r[9]||''),montant,ville,zone,
+          frais:getFrais(zone),nom:String(r[22]||'—'),tel:String(r[25]||''),
+          prod,marchRaw:String(r[27]||''),
+        });
+      }
+      document.getElementById('data-info').style.display='block';
+      document.getElementById('di-val').textContent=DATA.length;
+      document.getElementById('di-sub').textContent=file.name;
+      document.getElementById('imp-hint').style.display='none';
+      document.getElementById('db-content').style.display='block';
+      const fp=document.getElementById('fp');
+      fp.innerHTML='<option value="">Tous produits</option>';
+      [...new Set(DATA.map(d=>d.prod))].sort().forEach(p=>{const o=document.createElement('option');o.value=p;o.textContent=p;fp.appendChild(o);});
+      renderAll();go('db');
+    }catch(err){alert('Erreur: '+err.message);console.error(err);}
+  };
+  reader.readAsArrayBuffer(file);input.value='';
+}
+
+// DRAG DROP
+const dz=document.getElementById('dz');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('drag');});
+dz.addEventListener('dragleave',()=>dz.classList.remove('drag'));
+dz.addEventListener('drop',e=>{
+  e.preventDefault();dz.classList.remove('drag');
+  const f=e.dataTransfer.files[0];
+  if(f){const inp=document.createElement('input');inp.type='file';const dt=new DataTransfer();dt.items.add(f);inp.files=dt.files;handleFile(inp);}
+});
+
+function renderAll(){rDB();rProduits();rRetours();rVilles();rLivraison();rCL();rPA();rPub();}
+
+function mkChart(id,type,labels,datasets,opts={}){
+  if(charts[id])charts[id].destroy();
+  const ctx=document.getElementById(id);if(!ctx)return;
+  charts[id]=new Chart(ctx,{type,data:{labels,datasets},options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:type!=='bar',labels:{color:'#666660',font:{size:11},boxWidth:10,padding:12}},tooltip:{backgroundColor:'#fff',titleColor:'#18181A',bodyColor:'#666660',borderColor:'#E4E3DC',borderWidth:1}},
+    scales:type==='bar'||type==='line'?{x:{ticks:{color:'#A0A09A',font:{size:10},maxRotation:45},grid:{color:'rgba(228,227,220,.6)'}},y:{ticks:{color:'#A0A09A',font:{size:10}},grid:{color:'rgba(228,227,220,.6)'}}}:{},
+    ...opts
+  }});
+}
+
+function bar(lbl,val,max,col,sfx=''){
+  const p=max>0?Math.round(val/max*100):0;
+  return`<div class="bar-row"><div class="b-lbl" title="${lbl}">${lbl}</div><div class="b-track"><div class="b-fill" style="width:${p}%;background:${col}"></div></div><div class="b-val">${typeof val==='number'?val.toLocaleString():val}${sfx}</div></div>`;
+}
+
+function rDB(){
+  const liv=DATA.filter(d=>d.stat==='Livré');
+  const ret=DATA.filter(d=>d.stat==='Retourné');
+  const ca=liv.reduce((a,d)=>a+d.montant,0);
+  const pa=liv.reduce((a,d)=>a+(PC[d.prod]?.pa||0),0);
+  const mb=ca-pa;
+  const fl=DATA.reduce((a,d)=>a+getFrais(d.zone),0);
+  const totalPub=PK.reduce((a,k)=>a+(PC[k].pub||0),0);
+  const nMois=nbrMois();
+  const pubs=totalPub*nMois;
+  const bn=mb-fl-pubs;
+  const tr=DATA.length?Math.round(ret.length/DATA.length*100):0;
+
+  document.getElementById('kg').innerHTML=`
+    <div class="kc kc-t b"><div class="kl">Commandes totales</div><div class="kv">${DATA.length}</div><div class="ks">${liv.length} livrées · ${ret.length} retours</div></div>
+    <div class="kc kc-t g"><div class="kl">CA livré</div><div class="kv pos">${ca.toLocaleString()}</div><div class="ks">MAD</div></div>
+    <div class="kc kc-t ${tr>25?'a':'g'}"><div class="kl">Taux de retour</div><div class="kv ${tr>25?'warn':''}">${tr}%</div><div class="ks">${ret.length} retours sur ${DATA.length}</div></div>
+    <div class="kc kc-t g"><div class="kl">Marge brute</div><div class="kv pos">${mb.toLocaleString()}</div><div class="ks">MAD (après prix achat)</div></div>
+    <div class="kc kc-t a"><div class="kl">Frais livraison</div><div class="kv warn">${fl.toLocaleString()}</div><div class="ks">MAD total Cathedis</div></div>
+    <div class="kc kc-t ${bn<0?'r':'g'}"><div class="kl">Bénéfice net</div><div class="kv ${bn<0?'neg':'pos'}">${bn.toLocaleString()}</div><div class="ks">MAD</div></div>`;
+
+  const caP=PK.map(k=>liv.filter(d=>d.prod===k).reduce((a,d)=>a+d.montant,0));
+  mkChart('ch-ca','bar',PK,[{data:caP,backgroundColor:PK.map(k=>PC[k]?.color+'33'),borderColor:PK.map(k=>PC[k]?.color),borderWidth:2,borderRadius:4}]);
+
+  const STATS=['Livré','Retourné','En transit','En attente'];
+  const SCOL=['#16A34A','#DC2626','#2563EB','#D97706'];
+  mkChart('ch-stat','doughnut',STATS,[{data:STATS.map(s=>DATA.filter(d=>d.stat===s).length),backgroundColor:SCOL,borderWidth:2,borderColor:'#fff'}]);
+
+  const byDate={};
+  DATA.filter(d=>d.stat==='Livré').forEach(d=>{
+    const parts=d.date.split('/');
+    if(parts.length===3){const key=`${parts[1]}/${parts[2]}`;byDate[key]=(byDate[key]||0)+d.montant;}
+  });
+  const sd=Object.keys(byDate).sort((a,b)=>{const[ma,ya]=a.split('/');const[mb,yb]=b.split('/');return(ya-yb)||ma-mb;});
+  mkChart('ch-time','line',sd,[{data:sd.map(k=>byDate[k]),borderColor:'#16A34A',backgroundColor:'rgba(22,163,74,.08)',tension:.4,fill:true,pointBackgroundColor:'#16A34A',pointRadius:3}]);
+}
+
+function nbrMois(){
+  const dates=DATA.map(d=>d.date.split('/').slice(1).join('/')).filter(Boolean);
+  return Math.max(1,[...new Set(dates)].length);
+}
+
+function rProduits(){
+  const liv=DATA.filter(d=>d.stat==='Livré');
+  const ret=DATA.filter(d=>d.stat==='Retourné');
+  const nMois=nbrMois();
+  document.getElementById('prod-grid').innerHTML=PK.map(k=>{
+    const p=PC[k];
+    const ventes=liv.filter(d=>d.prod===k);
+    const rets=ret.filter(d=>d.prod===k);
+    const total=DATA.filter(d=>d.prod===k);
+    const ca=ventes.reduce((a,d)=>a+d.montant,0);
+    const mg=p.pv-p.pa;
+    const mgTotal=ventes.length*mg;
+    const fl=total.reduce((a,d)=>a+getFrais(d.zone),0);
+    const pubTotal=(p.pub||0)*nMois;
+    const bn=mgTotal-fl-pubTotal;
+    const tr=total.length?Math.round(rets.length/total.length*100):0;
+    const mgC=mg<=0?'var(--red)':mg<=40?'var(--amber)':'var(--accent)';
+    const bnC=bn<0?'var(--red)':'var(--accent)';
+    return`<div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:18px;box-shadow:var(--sh);border-top:3px solid ${p.color}">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px">
+        <div>
+          <div style="font-family:'Syne',sans-serif;font-size:15px;font-weight:700">${k}</div>
+          <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;margin-top:1px">${p.cat}</div>
+        </div>
+        <div style="width:8px;height:8px;border-radius:50%;background:${p.color};margin-top:5px"></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
+        <div style="background:var(--bg3);border-radius:var(--rs);padding:10px;border:1px solid var(--border)">
+          <div style="font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:3px">Ventes</div>
+          <div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:700">${ventes.length}</div>
+        </div>
+        <div style="background:var(--bg3);border-radius:var(--rs);padding:10px;border:1px solid var(--border)">
+          <div style="font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:3px">CA</div>
+          <div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:700">${ca.toLocaleString()}</div>
+        </div>
+        <div style="background:var(--bg3);border-radius:var(--rs);padding:10px;border:1px solid var(--border)">
+          <div style="font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:3px">Retours</div>
+          <div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:700;color:${tr>25?'var(--red)':'var(--text)'}">${rets.length} <span style="font-size:12px;opacity:.6">(${tr}%)</span></div>
+        </div>
+        <div style="background:var(--bg3);border-radius:var(--rs);padding:10px;border:1px solid var(--border)">
+          <div style="font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:3px">Marge/unité</div>
+          <div style="font-size:18px;font-weight:700;color:${mgC}">+${mg} MAD</div>
+        </div>
+      </div>
+      <div style="border-top:1px solid var(--border);padding-top:10px;display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--text2)">
+        <div style="display:flex;justify-content:space-between"><span>Marge brute totale</span><span style="color:${mgC};font-weight:600">+${mgTotal.toLocaleString()} MAD</span></div>
+        <div style="display:flex;justify-content:space-between"><span>Frais livraison</span><span style="color:var(--amber);font-weight:600">-${fl.toLocaleString()} MAD</span></div>
+        ${pubTotal>0?`<div style="display:flex;justify-content:space-between"><span>Pubs Meta</span><span style="color:var(--red);font-weight:600">-${pubTotal.toLocaleString()} MAD</span></div>`:''}
+        <div style="display:flex;justify-content:space-between;border-top:1px solid var(--border);padding-top:4px;margin-top:2px"><span style="font-weight:600">Bénéfice net</span><span style="color:${bnC};font-weight:700">${bn.toLocaleString()} MAD</span></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function rRetours(){
+  const ret=DATA.filter(d=>d.stat==='Retourné');
+  const tot=DATA.length;
+  const tr=tot?Math.round(ret.length/tot*100):0;
+  document.getElementById('ret-kg').innerHTML=`
+    <div class="kc kc-t r"><div class="kl">Total retours</div><div class="kv neg">${ret.length}</div><div class="ks">sur ${tot} commandes</div></div>
+    <div class="kc kc-t ${tr>25?'r':'a'}"><div class="kl">Taux retour global</div><div class="kv ${tr>25?'neg':'warn'}">${tr}%</div><div class="ks">${tr>25?'⚠️ Élevé — à surveiller':'Acceptable'}</div></div>
+    <div class="kc kc-t a"><div class="kl">CA perdu (retours)</div><div class="kv">${ret.reduce((a,d)=>a+d.montant,0).toLocaleString()}</div><div class="ks">MAD non encaissé</div></div>`;
+  const retP=PK.map(k=>({k,n:ret.filter(d=>d.prod===k).length,tot:DATA.filter(d=>d.prod===k).length}));
+  const mx=Math.max(...retP.map(x=>x.n),1);
+  document.getElementById('ret-prod').innerHTML=retP.map(x=>`
+    ${bar(x.k,x.n,mx,'var(--red)',' retours')}
+    <div style="font-size:10px;color:var(--text3);margin:-5px 0 8px 130px">${x.tot?Math.round(x.n/x.tot*100):0}% taux retour</div>`).join('');
+  const raisons={};
+  ret.forEach(d=>{
+    let r='Autre';const u=d.statRaw.toLowerCase();
+    if(u.includes('injoignable')||u.includes('joignable')) r='Client injoignable';
+    else if(u.includes('téléphone')||u.includes('telephone')) r='Annulé au téléphone';
+    else if(u.includes('sur place')) r='Annulé sur place';
+    else if(u.includes('erroné')||u.includes('numéro')) r='Numéro erroné';
+    else if(u.includes('adresse')||u.includes('destination')) r='Mauvaise adresse';
+    else if(u.includes('double')) r='Commande en double';
+    else if(u.includes('retour')||u.includes('demande')) r='Demande client';
+    raisons[r]=(raisons[r]||0)+1;
+  });
+  const sorted=Object.entries(raisons).sort((a,b)=>b[1]-a[1]);
+  const mxR=Math.max(...sorted.map(x=>x[1]),1);
+  document.getElementById('ret-raisons').innerHTML=sorted.map(([r,n])=>bar(r,n,mxR,'var(--amber)',' cas')).join('');
+}
+
+function rVilles(){
+  const liv=DATA.filter(d=>d.stat==='Livré'),ret=DATA.filter(d=>d.stat==='Retourné');
+  const topV=(arr,n=10)=>{const m={};arr.forEach(d=>{if(d.ville&&d.ville!=='—')m[d.ville]=(m[d.ville]||0)+1;});return Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,n);};
+  const tv=topV(liv),tr=topV(ret);
+  const mv=Math.max(...tv.map(x=>x[1]),1),mr=Math.max(...tr.map(x=>x[1]),1);
+  document.getElementById('v-ventes').innerHTML=tv.map(([v,n])=>bar(v,n,mv,'var(--accent)',' ventes')).join('')||'<div style="color:var(--text3);font-size:13px;padding:1rem">Aucune donnée</div>';
+  document.getElementById('v-retours').innerHTML=tr.map(([v,n])=>bar(v,n,mr,'var(--red)',' retours')).join('')||'<div style="color:var(--text3);font-size:13px;padding:1rem">Aucun retour</div>';
+}
+
+function rLivraison(){
+  const zNames={20:'Fès (ramassage)',35:'Grandes villes',40:'Régions Nord',45:'Régions Sud'};
+  const zColors={20:'#16A34A',35:'#2563EB',40:'#D97706',45:'#DC2626'};
+  const zClass={20:'z20',35:'z35',40:'z40',45:'z45'};
+  const flTotal=DATA.reduce((a,d)=>a+getFrais(d.zone),0);
+  document.getElementById('liv-kg').innerHTML=`
+    <div class="kc kc-t a"><div class="kl">Frais totaux</div><div class="kv warn">${flTotal.toLocaleString()}</div><div class="ks">MAD payés à Cathedis</div></div>
+    <div class="kc kc-t b"><div class="kl">Moyenne / commande</div><div class="kv">${DATA.length?Math.round(flTotal/DATA.length):0}</div><div class="ks">MAD</div></div>`;
+  const zones=[20,35,40,45];
+  const zData=zones.map(z=>({z,count:DATA.filter(d=>d.zone===z).length,total:DATA.filter(d=>d.zone===z).reduce((a,d)=>a+getFrais(d.zone),0)}));
+  const mx=Math.max(...zData.map(x=>x.count),1);
+  document.getElementById('liv-zones').innerHTML=zData.map(x=>`
+    <div class="bar-row">
+      <div class="b-lbl"><span class="zone-pill ${zClass[x.z]}">${zNames[x.z]}</span></div>
+      <div class="b-track"><div class="b-fill" style="width:${Math.round(x.count/mx*100)}%;background:${zColors[x.z]}"></div></div>
+      <div class="b-val">${x.count} cmd · ${x.total} MAD</div>
+    </div>`).join('');
+  const livProd=PK.map(k=>({k,fl:DATA.filter(d=>d.prod===k).reduce((a,d)=>a+getFrais(d.zone),0)}));
+  const mxP=Math.max(...livProd.map(x=>x.fl),1);
+  document.getElementById('liv-prod').innerHTML=livProd.map(x=>bar(x.k,x.fl,mxP,PC[x.k]?.color||'#aaa',' MAD')).join('');
+}
+
+function rCL(){
+  const fs=document.getElementById('fs').value,fp=document.getElementById('fp').value;
+  const fz=document.getElementById('fz').value,fq=document.getElementById('fq').value.toLowerCase();
+  const list=DATA.filter(d=>(!fs||d.stat===fs)&&(!fp||d.prod===fp)&&(!fz||d.zone===parseInt(fz))&&(!fq||d.nom.toLowerCase().includes(fq)||d.cmd.includes(fq)||d.ville.toLowerCase().includes(fq)||d.tel.includes(fq)));
+  document.getElementById('cc').textContent=`(${list.length}/${DATA.length})`;
+  const tb=document.getElementById('cltb');
+  if(!list.length){tb.innerHTML=`<tr><td colspan="9" class="empty-r"><i class="fa-solid fa-inbox" style="display:block;font-size:24px;margin-bottom:8px;opacity:.3"></i>Aucune commande</td></tr>`;return;}
+  const sm={Livré:'bG',Retourné:'bR','En attente':'bA','En transit':'bB'};
+  const pC={PAID:'bG',UNPAID:'bR'};
+  const zC={20:'z20',35:'z35',40:'z40',45:'z45'};
+  tb.innerHTML=list.slice(0,300).map(d=>`<tr>
+    <td style="font-family:'Syne',sans-serif;font-weight:700;white-space:nowrap">${d.cmd}</td>
+    <td style="color:var(--text2);font-size:11px;white-space:nowrap">${d.date}</td>
+    <td><div style="font-weight:500">${d.nom}</div><div style="font-size:11px;color:var(--text3)">${d.tel}</div></td>
+    <td style="font-size:12px;color:var(--text2)">${d.ville}</td>
+    <td><span class="zone-pill ${zC[d.zone]||'bX'}">${getFrais(d.zone)} MAD</span></td>
+    <td><span class="bdg bX">${d.prod}</span></td>
+    <td style="font-weight:600">${d.montant} MAD</td>
+    <td><span class="bdg ${sm[d.stat]||'bX'}">${d.stat}</span></td>
+    <td><span class="bdg ${pC[d.pay]||'bX'}">${d.pay||'—'}</span></td>
+  </tr>`).join('');
+  if(list.length>300) tb.innerHTML+=`<tr><td colspan="9" style="text-align:center;padding:12px;font-size:12px;color:var(--text3)">+ ${list.length-300} lignes supplémentaires — affine les filtres</td></tr>`;
+}
+
+function rPA(){
+  document.getElementById('pa-grid').innerHTML=PK.map(k=>{
+    const p=PC[k];
+    return`<div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--rs);padding:12px;">
+      <div style="font-family:'Syne',sans-serif;font-size:13px;font-weight:700;margin-bottom:2px">${k}</div>
+      <div style="font-size:10px;color:var(--text3);margin-bottom:8px">${p.cat} · Vente : ${p.pv} MAD</div>
+      <div class="fg"><label>Prix achat (MAD)</label><input type="number" value="${p.pa}" onchange="PC['${k}'].pa=parseFloat(this.value)||0;if(DATA.length)renderAll()"></div>
+    </div>`;
+  }).join('');
+}
+
+function rPub(){
+  document.getElementById('pub-grid').innerHTML=PK.map(k=>{
+    const p=PC[k];
+    return`<div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--rs);padding:12px;">
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px">
+        <div style="width:8px;height:8px;border-radius:50%;background:${p.color}"></div>
+        <div style="font-family:'Syne',sans-serif;font-size:13px;font-weight:700">${k}</div>
+      </div>
+      <div class="fg"><label>Budget pub (MAD/mois)</label><input type="number" value="${p.pub||0}" placeholder="0" onchange="PC['${k}'].pub=parseFloat(this.value)||0;if(DATA.length)renderAll()"></div>
+    </div>`;
+  }).join('');
+}
+
+function xCSV(){
+  if(!DATA.length){alert('Importe d\'abord un fichier');return;}
+  const h=['N° CMD','Date','Client','Téléphone','Ville','Zone','Frais livraison','Produit','Montant','Statut','Paiement'];
+  const rows=DATA.map(d=>[d.cmd,d.date,d.nom,d.tel,d.ville,d.zone,getFrais(d.zone),d.prod,d.montant,d.stat,d.pay]);
+  const csv=[h,...rows].map(r=>r.map(v=>`"${String(v||'').replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='TECHHOME_'+new Date().toISOString().slice(0,10)+'.csv';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);
+}
+
+function go(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.ni').forEach(b=>b.classList.remove('active'));
+  document.getElementById('p-'+id).classList.add('active');
+  document.getElementById('page-title').textContent=TITLES[id]||'';
+  const i=PAGES.indexOf(id);if(i>=0)document.querySelectorAll('.ni')[i].classList.add('active');
+}
+
+// INIT
+rPA();rPub();
+</script>
+</body>
+</html>
